@@ -2,47 +2,129 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Book;
+use App\Models\Loan;
+use App\Models\Member;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class LoanController extends Controller
 {
     public function index()
     {
-        return 'LoanController@index';
-    }
+        $loans = Loan::with(['member', 'user', 'loanItems.book'])->paginate(10);
 
-    public function create()
-    {
-        return 'LoanController@create';
-    }
-
-    public function store(Request $request)
-    {
-        return 'LoanController@store';
+        return view('loans.index', compact('loans'));
     }
 
     public function show(string $id)
     {
-        return "LoanController@show, id: {$id}";
+        $loan = Loan::with(['member', 'user', 'loanItems.book'])->findOrFail($id);
+
+        return view('loans.show', compact('loan'));
+    }
+
+    public function create()
+    {
+        $members = Member::all();
+        $books = Book::all();
+        $users = User::all();
+
+        return view('loans.create', compact('members', 'books', 'users'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'member_id' => 'required|integer|exists:members,id',
+            'user_id' => 'required|integer|exists:users,id',
+            'tanggal_pinjam' => 'required|date',
+            'tanggal_kembali' => 'required|date|after_or_equal:tanggal_pinjam',
+            'book_ids' => 'required|array|min:1',
+            'book_ids.*' => 'integer|exists:books,id',
+        ]);
+
+        $bookIds = array_unique($validated['book_ids']);
+
+        $loan = DB::transaction(function () use ($validated, $bookIds) {
+            $loan = Loan::create([
+                'member_id' => $validated['member_id'],
+                'user_id' => $validated['user_id'],
+                'tanggal_pinjam' => $validated['tanggal_pinjam'],
+                'tanggal_kembali' => $validated['tanggal_kembali'],
+                'status' => 'dipinjam',
+            ]);
+
+            foreach ($bookIds as $bookId) {
+                $loan->loanItems()->create(['book_id' => $bookId]);
+            }
+
+            return $loan;
+        });
+
+        return redirect()->route('loans.index')
+            ->with('success', 'Transaksi peminjaman berhasil dibuat.');
     }
 
     public function edit(string $id)
     {
-        return "LoanController@edit, id: {$id}";
+        $loan = Loan::with(['member', 'user', 'loanItems.book'])->findOrFail($id);
+
+        return view('loans.edit', compact('loan'));
     }
 
     public function update(Request $request, string $id)
     {
-        return "LoanController@update, id: {$id}";
+        $loan = Loan::findOrFail($id);
+
+        $validated = $request->validate([
+            'tanggal_kembali' => 'required|date|after_or_equal:tanggal_pinjam',
+            'status' => 'required|in:dipinjam,dikembalikan,terlambat',
+        ], [
+            'tanggal_kembali.required' => 'Tanggal kembali wajib diisi.',
+            'tanggal_kembali.after_or_equal' => 'Tanggal kembali tidak boleh sebelum tanggal pinjam.',
+        ]);
+
+        if ($validated['status'] === 'dikembalikan' && empty($loan->tanggal_dikembalikan)) {
+            $validated['tanggal_dikembalikan'] = now()->toDateString();
+        }
+
+        if ($validated['status'] === 'dipinjam') {
+            $validated['tanggal_dikembalikan'] = null;
+        }
+
+        $loan->update($validated);
+
+        return redirect()->route('loans.index')
+            ->with('success', 'Transaksi peminjaman berhasil diperbarui.');
     }
 
     public function destroy(string $id)
     {
-        return "LoanController@destroy, id: {$id}";
+        $loan = Loan::findOrFail($id);
+        $loan->loanItems()->delete();
+        $loan->delete();
+
+        return redirect()->route('loans.index')
+            ->with('success', 'Transaksi peminjaman berhasil dihapus.');
     }
 
-    public function kembalikan(string $id)
-{
-    return "LoanController@kembalikan, id: {$id}";
-}
+    public function kembalikan(Request $request, string $id)
+    {
+        $loan = Loan::findOrFail($id);
+
+        $tanggalDikembalikan = $request->input('tanggal_dikembalikan', now()->toDateString());
+        $status = $tanggalDikembalikan > $loan->tanggal_kembali
+            ? 'terlambat'
+            : 'dikembalikan';
+
+        $loan->update([
+            'tanggal_dikembalikan' => $tanggalDikembalikan,
+            'status' => $status,
+        ]);
+
+        return redirect()->route('loans.index')
+            ->with('success', 'Buku berhasil dikembalikan.');
+    }
 }
