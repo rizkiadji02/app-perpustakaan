@@ -110,18 +110,13 @@ class LoanController extends Controller
             ->with('success', 'Transaksi peminjaman berhasil dihapus.');
     }
 
-    public function kembalikan(Request $request, string $id)
+    public function kembalikan(string $id)
     {
         $loan = Loan::findOrFail($id);
 
-        $tanggalDikembalikan = $request->input('tanggal_dikembalikan', now()->toDateString());
-        $status = $tanggalDikembalikan > $loan->tanggal_kembali
-            ? 'terlambat'
-            : 'dikembalikan';
-
         $loan->update([
-            'tanggal_dikembalikan' => $tanggalDikembalikan,
-            'status' => $status,
+            'status' => 'dikembalikan',
+            'tanggal_dikembalikan' => now()->toDateString(),
         ]);
 
         return redirect()->route('loans.index')

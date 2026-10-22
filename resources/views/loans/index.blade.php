@@ -34,17 +34,27 @@
                     </td>
                     <td>{{ $loan['tanggal_pinjam'] }}</td>
                     <td>{{ $loan['tanggal_kembali'] }}</td>
-                    <td>{{ ucfirst($loan['status']) }}</td>
+                    <td>
+                        @if ($loan['status'] === 'dikembalikan')
+                            <span class="badge badge-returned">{{ ucfirst($loan['status']) }}</span>
+                        @elseif ($loan['status'] === 'dipinjam')
+                            <span class="badge badge-borrowed">{{ ucfirst($loan['status']) }}</span>
+                        @else
+                            <span class="badge badge-overdue">{{ ucfirst($loan['status']) }}</span>
+                        @endif
+                    </td>
                     <td>
                         <a href="{{ route('loans.show', $loan['id']) }}">Detail</a>
                         |
                         <a href="{{ route('loans.edit', $loan['id']) }}">Edit</a>
-                        |
-                        <form class="inline" action="{{ route('loans.kembalikan', $loan['id']) }}" method="POST" onsubmit="return confirm('Apakah buku ini sudah dikembalikan?')">
-                            @csrf
-                            @method('PUT')
-                            <button type="submit">Kembalikan</button>
-                        </form>
+                        @if ($loan['status'] === 'dipinjam')
+                            |
+                            <form class="inline" action="{{ route('loans.kembalikan', $loan['id']) }}" method="POST" onsubmit="return confirm('Apakah buku ini sudah dikembalikan?')">
+                                @csrf
+                                @method('PUT')
+                                <button type="submit">Kembalikan</button>
+                            </form>
+                        @endif
                         |
                         <form class="inline" action="{{ route('loans.destroy', $loan['id']) }}" method="POST">
                             @csrf
