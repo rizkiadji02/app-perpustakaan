@@ -32,11 +32,6 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('categories', CategoryController::class)->except(['show']);
     });
 });
-
-Route::get('/', function () {
-    return view('welcome');
-});
-
 Route::prefix('admin')->group(function () {
     Route::get('/info', function () {
         return 'Informasi admin';
