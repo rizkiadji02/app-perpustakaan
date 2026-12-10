@@ -1,59 +1,97 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistem Perpustakaan Digital Kampus
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi perpustakaan berbasis Laravel untuk mengelola kategori, buku, anggota, peminjaman, pengembalian, laporan, dan API internal.
 
-## About Laravel
+## Persyaratan
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.2 atau lebih baru
+- Composer
+- Ekstensi PHP yang dibutuhkan Laravel
+- SQLite
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Instalasi
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```bash
+git clone https://github.com/rizkiadji02/app-perpustakaan.git
+cd app-perpustakaan
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-## Learning Laravel
+Pada Windows Command Prompt, gunakan `copy .env.example .env` jika `cp` tidak tersedia.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Konfigurasi Database
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Pastikan `.env` menggunakan SQLite:
 
-## Laravel Sponsors
+```env
+DB_CONNECTION=sqlite
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Pastikan file `database/database.sqlite` tersedia, lalu jalankan:
 
-### Premium Partners
+```bash
+touch database/database.sqlite
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Pada Windows, buat file kosong dengan `type nul > database\database.sqlite` atau melalui File Explorer.
 
-## Contributing
+Tambahkan URL API internal pada `.env`:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```env
+INTERNAL_API_URL=http://127.0.0.1:8011
+APP_FAKER_LOCALE=id_ID
+```
 
-## Code of Conduct
+## Migrasi dan Data Awal
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+php artisan migrate:fresh --seed
+```
 
-## Security Vulnerabilities
+Data awal menyediakan akun:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@pens.ac.id | password |
+| Petugas | petugas1@pens.ac.id | password |
+| Petugas | petugas2@pens.ac.id | password |
 
-## License
+## Menjalankan Aplikasi
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Dashboard dan laporan menggunakan API internal, sehingga dibutuhkan dua server Laravel yang berjalan bersamaan pada terminal berbeda.
+
+Terminal 1 - server utama untuk browser:
+
+```bash
+php artisan serve --port=8000
+```
+
+Terminal 2 - server khusus API internal:
+
+```bash
+php artisan serve --port=8011
+```
+
+Buka aplikasi di `http://127.0.0.1:8000/login`.
+
+## Endpoint API
+
+- `GET /api/books`
+- `GET /api/books/{id}`
+- `POST /api/books`
+- `PUT /api/books/{id}`
+- `DELETE /api/books/{id}`
+- `GET /api/members`
+- `GET /api/members/{id}`
+- `GET /api/loans`
+- `POST /api/loans`
+- `PUT /api/loans/{id}/kembalikan`
+- `GET /api/stats`
+
+## Pengujian
+
+```bash
+php artisan test
+```
